@@ -38,6 +38,10 @@ def models(directory=CACHE):
     return fetch(directory, SPAN, MODEL_SHA256), fetch(directory, YUNET, YUNET_SHA256)
 
 
+def face_path(directory=CACHE):
+    return fetch(directory, YUNET, YUNET_SHA256)
+
+
 if __name__ == "__main__":
     for model in models():
         print(model)

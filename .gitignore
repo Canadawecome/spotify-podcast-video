@@ -14,6 +14,7 @@ fonts/
 episodes.json
 episodes.tmp
 *.studio-*.json
+*.portrait-*.json
 *.onnx
 *.onnx.data
 *.mov
@@ -24,3 +25,11 @@ episodes.tmp
 renders/
 models/
 .venv-*/
+Ket qua/
+*.sqlite*
+*.csv
+*.json
+tu-loc.txt
+*.zip
+!core/fonts/
+!core/fonts/Montserrat-ExtraBold.ttf

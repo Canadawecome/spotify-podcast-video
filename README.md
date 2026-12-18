@@ -1,4 +1,45 @@
-# Peggy Studio
+# Peggy Dọc · Spotify Shorts
+
+Bản 9:16 kết hợp [Peggy Studio](https://github.com/Canadawecome/peggy-studio/tree/456d92bf5ff173879321e1685638545b64a8cc69) với bộ chọn đoạn podcast. Video dọc tự động có kích thước 1080 × 1920, 30 fps, H.264 và AAC. Chương trình giữ nguyên MP4 và SRT nguồn.
+
+### Windows
+
+1. Cài Python 3.12 có Tk, FFmpeg và FFprobe trong PATH.
+2. Chạy `Mo Peggy Doc.cmd`. Lần đầu có thể cần Internet để cài thư viện và tải mô hình nhận diện mặt.
+3. Chọn **Tự chọn đoạn**, dán link tập hoặc kênh Spotify có hình và phụ đề. Bạn cũng có thể chọn MP4 có SRT cùng tên.
+4. Giữ **Dựng thử 1 clip** để xem một bản mẫu. Bỏ chọn để ghi lịch xuất và dựng nhiều đoạn. Nếu muốn lấy một mốc cụ thể trên MP4, dùng **Cắt theo mốc**.
+
+### Dựng từ dòng lệnh
+
+```powershell
+git clone --branch peggy-portrait https://github.com/Canadawecome/spotify-podcast-video.git
+cd spotify-podcast-video
+python -m pip install -r requirements.txt -r requirements-studio.txt
+python shorts.py "LINK_TAP_SPOTIFY" --sample --count 1
+python shorts.py episode.mp4 --count 6 --output renders
+python studio.py episode.mp4 --portrait --start 90 --duration 65 -o portrait.mp4
+```
+
+| Chế độ | Hành vi |
+| --- | --- |
+| `shorts.py` | Chọn đoạn 61–89 giây, tránh đoạn trùng theo thời gian và lời, cân nhắc đổi mở đầu, điều chỉnh nhịp, kiểm tra câu kết, thêm headline và chữ Peggy. Ưu tiên hội thoại tiếng Anh. Có thể trả về ít đoạn hơn yêu cầu. |
+| `--topic "friendship"` | Lọc theo từ khóa trong phụ đề. |
+| `--sample` | Xuất một MP4 thử và bỏ qua ghi lịch. `--preview` chỉ xuất kế hoạch. |
+| `--bleep beep` | Bíp và che một số từ tục tiếng Anh trong chế độ tự chọn. Dùng `mute` để tắt tiếng ở các mốc đó. Cần nghe lại trước khi đăng. |
+| `--no-grade` | Dựng nhanh, giữ màu gốc và phụ đề động. |
+| `--span` | Bật thêm SPAN 2×. Chi phí tính toán cao, nhất là trên CPU. |
+| `--captions ass` | Dùng kiểu phụ đề karaoke cũ. |
+| `studio.py --portrait` | Dựng theo mốc, giữ lời và tiếng gốc. Chọn `--framing auto`, `center` hoặc `fit`. Có thể dùng `--size 4k`. |
+
+Chế độ tự chọn cần phụ đề gốc. Nếu đã có Whisper trên máy, Studio dùng thêm nhận dạng giọng để căn từ. Khi chưa có mô hình, các mốc có thể chỉ là ước lượng. Cắt theo mốc có thể chép lời nếu thiếu SRT. Nguồn SDR nên dùng pixel vuông và xoay đúng chiều trước khi đưa vào.
+
+Chế độ tự chọn bám khuôn mặt theo cảnh, xếp trên dưới khi có hai người, giữ toàn cảnh trên nền mờ khi thiếu điểm bám. Hãy kiểm tra lại cảnh quay nghiêng và lúc nhiều người cùng nói. Thang điểm chỉ hỗ trợ chọn đoạn.
+
+Mở `Kiem tra.html` trong thư mục kết quả để xem báo cáo. Các mốc trong `*.peggy.json` của video tự chọn tính từ **đầu clip đã dựng**. Dùng tệp kế hoạch của chế độ theo mốc nếu cần dựng lại theo thời gian nguồn. Bản GitHub không chứa tài liệu riêng của từng nhóm, kho clip hoặc lịch đăng. Dữ liệu theo dõi trùng lưu cục bộ.
+
+Một số hàm chọn đoạn và tạo phụ đề được điều chỉnh từ OpenShorts theo giấy phép MIT trong [core/LICENSE](core/LICENSE). Phông Montserrat đi kèm theo [SIL OFL](core/fonts/Montserrat-OFL.txt).
+
+## Peggy Studio
 
 Dựng video dọc hoặc ngang từ tệp SDR có sẵn. Studio phục hồi chi tiết bằng SPAN 2×,
 theo dõi vùng mắt bằng YuNet, chỉnh màu và đẩy máy nhẹ theo câu nhấn. Phụ đề
@@ -13,8 +54,8 @@ Cài Python 3.12 và FFmpeg trong PATH. Chạy trong PowerShell với tệp vide
 chưa có chữ. Mỗi lần xuất cần một tên MP4 mới.
 
 ```powershell
-git clone https://github.com/Canadawecome/peggy-studio.git
-cd peggy-studio
+git clone --branch peggy-portrait https://github.com/Canadawecome/spotify-podcast-video.git
+cd spotify-podcast-video
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-studio.txt
 .\.venv\Scripts\python.exe studio.py clip.mp4 --size 1080p --duration 8 --no-ai -o preview.mp4
@@ -90,8 +131,8 @@ AAC audio available, then merges them without re-encoding.
 Install Python 3.10+ and FFmpeg. Check that `ffmpeg -version` works in your terminal.
 
 ```sh
-git clone https://github.com/Canadawecome/peggy-studio.git
-cd peggy-studio
+git clone --branch peggy-portrait https://github.com/Canadawecome/spotify-podcast-video.git
+cd spotify-podcast-video
 python -m pip install -r requirements.txt
 python download.py "https://open.spotify.com/episode/5oZgmAwoPSSsKyChhE6lGP" -o episode.mp4
 ```

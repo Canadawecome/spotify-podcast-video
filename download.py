@@ -47,6 +47,12 @@ def episode_info(url):
     if not state:
         raise ValueError("No embed data found")
     data = json.loads(state[1])["props"]["pageProps"]["state"]["data"]
+    if Path(__file__).with_name('channel_policy.json').exists():
+        from core.catalog import blocked
+        entity = data.get("entity") or {}
+        if blocked(episode=episode, show=entity.get("relatedEntityUri") or "",
+                   title=entity.get("subtitle") or ""):
+            raise ValueError("Podcast nằm trong danh sách loại của Studio.")
     videos = (data.get("defaultAudioFileObject") or {}).get("video") or []
     video = next((v for v in videos if v.get("requiresDRM") is False), None)
     if not video:

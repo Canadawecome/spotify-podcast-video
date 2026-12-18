@@ -168,6 +168,8 @@ def _encode(av, titles, video, silent, cues, font, start, duration, studio=None)
             raise ValueError("Use a video with even dimensions of at least 64 pixels")
         if ctx.color_trc in (16, 18) or ctx.color_primaries == 9:
             raise ValueError("Convert HDR to SDR before styling")
+        if getattr(studio,"portrait",None) and track.sample_aspect_ratio and track.sample_aspect_ratio!=1:
+            raise ValueError("Normalize video to square pixels first")
         size = studio.prepare(w, h, cues) if studio else (w, h)
         painter = titles(*size, cues, font) if cues else None
         rate = track.base_rate or track.average_rate
@@ -186,7 +188,7 @@ def _encode(av, titles, video, silent, cues, font, start, duration, studio=None)
             enc.time_base = tb
             enc.thread_count = 6
             enc.options = {"crf": "16", "preset": "veryfast"}
-            if track.sample_aspect_ratio:
+            if track.sample_aspect_ratio and not getattr(studio,"portrait",None):
                 enc.sample_aspect_ratio = track.sample_aspect_ratio
             matrix = ctx.colorspace if ctx.colorspace in (1, 5, 6) else (1 if h >= 720 else 5)
             output_matrix = 1 if studio else matrix
