@@ -58,13 +58,24 @@ class Track:
                 db=self.audio.strength(t-.09,t+.05)
                 self.by_scene.setdefault(scene,[]).append((i,db>self.audio.floor+4,*m))
         self.last=(scene,i,parts)
-    def apply(self,result,frames):
+    def apply(self,result,frames,prefer_single=False):
         changes={}
         keys=sorted(result)
         for k,end in zip(keys,keys[1:]+[frames]):
             pair=result[k]
-            if len(pair)!=2 or end-k<54:continue
+            if len(pair)!=2 or end-k<(39 if prefer_single else 54):continue
             samples=self.by_scene.get(k,[])
+            if prefer_single and end-k<=120:
+                # Preserve both faces on ambiguous reactions or an exchange.
+                # Short, stable turns need not wait for two one-second bins.
+                all_votes=[row[1:] for row in samples]
+                speaker=decide(all_votes)
+                if speaker is not None and 45<=pair[speaker][2]<=135:
+                    windows=[[row[1:] for row in samples if a<=row[0]<a+39] for a in range(k,end,30)]
+                    if all(decide(w) in (None,speaker) for w in windows):
+                        changes[k]=[pair[speaker]]
+                        continue
+            if end-k<54:continue
             marks=[]
             for a in range(k,end,30):
                 scores=[row[1:] for row in samples if a-6<=row[0]<a+36]

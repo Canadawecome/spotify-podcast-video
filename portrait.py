@@ -58,13 +58,16 @@ def compose(frame, points, zoom=1., size=OUT):
     return canvas
 
 
-def timed_cues(words, seconds, splits):
+def timed_cues(words, seconds, splits, *, compact=False):
     # Only post-edit, censored words come in. Start a fresh phrase at each splice.
     from itertools import groupby
     result = []
     for _, section in groupby(words, key=lambda w: w.get('section',0)):
         tokens = [dict(text=w['word'].strip(), start=w['start'], end=w['end']) for w in section]
-        cues = plan(tokens, .69)
+        cues = plan(tokens, .655 if compact else .69, compact=compact)
+        if compact:
+            for c in cues:
+                c.update(effect='word',color='#FFDF55',slot='single')
         if not cues:
             continue
         if result:
@@ -98,8 +101,13 @@ class Finish:
             font=ROOT/'fonts'/'Bestoom Bold.otf'
             if not font.is_file():
                 font=ROOT/'core'/'fonts'/'Montserrat-ExtraBold.ttf'
-        self.text=PeggyTitles(*OUT,[dict(c,y=.69) for c in cues],font) if cues else None
-        self.split_text=PeggyTitles(*OUT,[dict(c,y=.50) for c in cues],font) if cues else None
+        if cues and cues[0].get('effect')=='word':
+            from peggy_words import SpokenTitles
+            self.text=SpokenTitles(*OUT,cues,font,.655)
+            self.split_text=SpokenTitles(*OUT,cues,font,.50)
+        else:
+            self.text=PeggyTitles(*OUT,[dict(c,y=.69) for c in cues],font) if cues else None
+            self.split_text=PeggyTitles(*OUT,[dict(c,y=.50) for c in cues],font) if cues else None
 
     def prepare(self, frame, points, t, zoom=1.):
         # The native 9:16 centre of a 1920x1080 shot is only 608 px wide.

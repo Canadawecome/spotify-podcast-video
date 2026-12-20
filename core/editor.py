@@ -39,7 +39,7 @@ def evaluate(text,opening='',ending='',bleeps=None):
                payoff=payoff,shift=bool(shifts),bleeps=n,version=2)
     return raw
 
-def select(candidates,count,feedback,channel,topic='',safe=True,rescore=True):
+def select(candidates,count,feedback,channel,topic='',safe=True,rescore=True,version=1):
     pool=[];rejected=0
     for p in candidates:
         text=p['text']
@@ -52,6 +52,11 @@ def select(candidates,count,feedback,channel,topic='',safe=True,rescore=True):
         bonus=feedback.bonus(channel,'style',kind)+feedback.bonus(channel,'topic',topic.casefold())
         p.update(selection_score=rating['total'],selection_detail=rating,analytics_bonus=bonus)
         p['editor_rank']=round(p['predicted_score']+(.34*rating['total']+bonus if rescore else 0),2)
+        if version==2 and rescore:
+            import peggy_v2
+            arc=peggy_v2.structure(text,topic)
+            p['selection_detail']['structure']=arc
+            p['editor_rank']=round(p['editor_rank']+arc['adjustment'],2)
         pool.append(p)
     print(f'Loại {rejected} ứng viên có từ 3 cụm cần lọc. Còn {len(pool)}.',flush=True)
     return sorted(pool,key=lambda p:(p['selection_detail']['shift'], -p['editor_rank']))[:count]

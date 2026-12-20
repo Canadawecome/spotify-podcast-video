@@ -1,6 +1,16 @@
-# Peggy Dọc · Spotify Shorts
+# Peggy Dọc V2 · Spotify Shorts
 
 Bản 9:16 kết hợp [Peggy Studio](https://github.com/Canadawecome/peggy-studio/tree/456d92bf5ff173879321e1685638545b64a8cc69) với bộ chọn đoạn podcast. Video dọc tự động có kích thước 1080 × 1920, 30 fps, H.264 và AAC. Chương trình giữ nguyên MP4 và SRT nguồn.
+
+### Cách dựng V2
+
+Chế độ **Tự chọn đoạn** dùng V2 theo mặc định. Các quy tắc biên tập được thiết kế từ việc so sánh 16 TikTok và 4 YouTube Shorts. Chương trình chạy tại máy và không dùng credit vidIQ mỗi lần dựng.
+
+- Khi chọn đoạn mới, Peggy cộng điểm cho chi tiết chuyển ý và câu kết liên quan tới câu mở. Điểm này hỗ trợ biên tập, không dự báo lượt xem.
+- Peggy so sánh câu đầu với các câu trọn ý trong 70% đầu đoạn. Nếu có một câu mạnh hơn và tìm được khoảng ngắt an toàn, chương trình chuyển câu đó lên trước đúng một lần. Với lời dẫn dài, Peggy có thể bỏ phần dẫn và vào thẳng ý chính. Nếu độ tin cậy thấp, chương trình giữ nguyên thứ tự.
+- Mốc thử cho câu mở là 2–4 giây với tranh luận hoặc phát ngôn bất ngờ, 2–5 giây với hài, 3–6 giây với kiến thức, 4–7 giây với cảm xúc và 4–8 giây với tự sự. Peggy ưu tiên câu trọn ý. Khi đọc lại, chú ý điểm nối và xem lời đáp còn đúng ngữ cảnh không.
+- Tiêu đề tự động hiện 3–5 giây. Phụ đề Peggy hiển thị một dòng gồm 1–4 từ và đổi màu theo từ đang nói. Giữ nhịp gốc ở đầu và cuối, giảm độ phóng khi kể chuyện, giữ góc đôi nếu không xác định được người đang nói.
+- Dùng `--peggy-version 1` để thử lại kiểu dựng cũ. `--headline-seconds` vẫn ưu tiên thời gian nhập tay. Chế độ **Cắt theo mốc** dùng mốc do bạn chọn.
 
 ### Windows
 

@@ -246,7 +246,7 @@ def layouts(video, start, duration, audio=None, tracked=None):
         else:
             result[index] = []
     if track and result:
-        moves=track.apply(result,i+1)
+        moves=track.apply(result,i+1,prefer_single=getattr(audio,'prefer_single',False))
         if tracked is not None:tracked.extend(moves)
     return {i:[[float(x)*640/width,float(y),float(fw)] for x,y,fw in pts]
             for i,pts in sorted(result.items())}
@@ -407,6 +407,7 @@ def render_studio(video, audio, words, pick, target, args):
     rows=plan.get('pacing',[])
     count=plan.get('frames',studio.length(spans))
     tracked=[]
+    audio.prefer_single=plan.get('peggy_version')==2
     scenes=edited_scenes(video,spans,audio if 'speaker' in plan['features'] else None,tracked)
     plan['speaker_focus']=[round(pacing.frame_at(rows,t)/30,3) for t in tracked]
     plan['split_scenes']=sum(len(s)==2 for s in scenes.values())
@@ -415,7 +416,13 @@ def render_studio(video, audio, words, pick, target, args):
     times=sorted(scenes)
     split=[(i/30,j/30)for i,j in zip(times,times[1:]+[count]) if len(scenes[i])==2]
     peggy='dynamic' in plan['features'] and args.captions=='peggy'
-    cues=timed_cues(words,count/30,split) if peggy else []
+    compact=plan.get('peggy_version')==2
+    cues=timed_cues(words,count/30,split,compact=compact) if peggy else []
+    if peggy and compact:
+        actual=[w['text'] for c in cues for w in c['words']]
+        if actual!=[w['word'].strip() for w in words]:
+            raise ValueError('Peggy V2 mất hoặc đổi thứ tự từ sau khi chia cụm.')
+        plan['caption_max_words']=max(len(c['words']) for c in cues)
     if peggy and not cues:raise ValueError('Không tạo được phụ đề Peggy.')
     finish=Finish(cues,font=args.font,span=args.span,provider=args.provider,
                   zoom='zoom' in plan['features'],look=not args.no_grade)
@@ -471,7 +478,7 @@ def render_studio(video, audio, words, pick, target, args):
             sidecar=target.with_suffix('.peggy.json')
             with sidecar.open('x',encoding='utf-8') as f:
                 json.dump(dict(version=1,clock='edited seconds',cues=cues,split_intervals=split,
-                               lanes={'split':.50,'single':.69},studio=plan['portrait']),
+                               lanes={'split':.50,'single':.655 if compact else .69},studio=plan['portrait']),
                           f,ensure_ascii=False,indent=2)
         (folder/'ready.mp4').rename(target)
 
@@ -483,6 +490,8 @@ def studio_batch(jobs,args,enabled,batch):
     print('Lọc lời thoại tiếng Anh · '+dict(beep='bíp',mute='tắt âm từ bị lọc',off='đã tắt')[mode],flush=True)
     used=set()
     for pick in picks:
+        pick['peggy_version']=getattr(args,'peggy_version',2)
+        pick['fixed_headline_time']=getattr(args,'headline_seconds',None) is not None
         if mode!='off':
             for field in ('video_title','headline','alternative'):
                 if pick.get(field):pick[field]=speech_filter.clean_text(pick[field],'…' if field=='video_title' else '***')
@@ -904,6 +913,7 @@ def main():
     p.add_argument('--count',type=int)
     p.add_argument('--topic',default='')
     p.add_argument('--captions',choices=['peggy','ass'],default='peggy')
+    p.add_argument('--peggy-version',type=int,choices=(1,2),default=2,help='Phiên bản dựng Studio. Mặc định là Peggy V2.')
     p.add_argument('--font',type=Path,help='Phông chữ riêng cho Peggy')
     p.add_argument('--span',action='store_true',help='Phục hồi SPAN 2×, chậm trên CPU')
     p.add_argument('--provider',choices=['auto','cuda','dml','cpu'],default='auto')
@@ -1042,7 +1052,7 @@ def main():
         if not candidates:p.error('Không có đoạn phù hợp chứa câu mở này.')
         if not rescore:candidates=candidates[:1]
     picks=candidates if args.classic else editor.select(candidates,args.count,args.feedback,channel,
-            args.topic,safe=not args.include_review and args.bleep!='off',rescore=rescore)
+            args.topic,safe=not args.include_review and args.bleep!='off',rescore=rescore,version=args.peggy_version)
     if not picks:
         raise ValueError('Không còn đoạn đủ dài phù hợp với lịch và bộ lọc. Hãy bỏ từ khóa hoặc thử tập khác.')
     if len(picks)<args.count:print(f'Đủ điều kiện {len(picks)}/{args.count} đoạn.',flush=True)

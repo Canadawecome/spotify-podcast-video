@@ -469,6 +469,10 @@ def emphasis(ws,focus,duration):
         if len(result)>=min(5,math.ceil(duration/18)):break
     return sorted(result,key=lambda e:e['peak'])
 def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto',avoid=(),recognition=()):
+    use_v2=pick.get('peggy_version')==2
+    if use_v2:
+        import peggy_v2
+        tone=peggy_v2.profile(join(ws),pick.get('headline',''),style)
     lower,upper=(32*FPS,59*FPS-2) if short else (61*FPS,89*FPS-2)
     pad=0 if fixed else .12
     a=max(audio.base,round((pick['start']-pad)*FPS))
@@ -503,6 +507,14 @@ def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto
             if a<new_start and b-new_start>=lower:
                 lead_trim+=new_start-a
                 a=new_start
+    if use_v2 and 'cold' in enabled and not forced:
+        ws_trim=[w for w in ws if a/FPS<=(w['start']+w['end'])/2<b/FPS]
+        new_start=peggy_v2.trim_warmup(ws_trim,audio,a,b,lower,pick.get('headline',''),style,avoid)
+        warmup=new_start-a
+        lead_trim+=warmup
+        a=new_start
+    else:
+        warmup=0
     import editor
     ending='kept'
     ending_review=''
@@ -525,6 +537,10 @@ def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto
                 question=tail.endswith('?') and len(tail.split())<=11 and not re.search(r'[.!]\s',tail)
                 promo=bool(re.match(r"^(?:this episode is sponsored|we'll be right back|subscribe to|follow us|use code|thanks for listening)\b",tail,re.I))
                 if not low and not promo and not question and not change:continue
+                if use_v2 and not (promo or change):
+                    if tone=='comedy' and (low or question):continue
+                    if question and (tone=='debate' or len(tail.split())>7):continue
+                    if editor.PAYOFF.search(line) or CLOSE_RE.search(line):bonus+=2.5
                 if change:bonus+=9
                 bonus+=4*low+3*tail.endswith('?')+5*bool(hd.AD.search(tail))
             cap=min(b/FPS+.026,ws[j]['start'] if j<len(ws) else t+.48)
@@ -539,7 +555,9 @@ def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto
                 if changed:ending_review=''
     pool=[w for w in ws if a/FPS<=(w['start']+w['end'])/2<b/FPS]
     if not pool:raise ValueError('Thiếu mốc lời thoại trong đoạn đã chọn.')
-    if 'cold' in enabled:
+    if use_v2 and 'cold' in enabled and not forced:
+        hook,opening=peggy_v2.choose(pool,audio,a,b,pick.get('headline',''),style,avoid,pick.get('opening_bonus',0))
+    elif 'cold' in enabled:
         hook,opening=choose_opening(pool,audio,a,b,forced,pick.get('headline','')+' '+pick.get('video_title',''),style,avoid,pick.get('opening_bonus',0))
     else:
         hook=None
@@ -548,6 +566,7 @@ def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto
     kind=opening['kind']
     if kind!='off':
         lo,hi,label=HOOK_BANDS[kind]
+        if use_v2 and not forced:lo,hi=peggy_v2.WINDOWS[kind]
         opening.update(target=[lo,hi],label=label)
     bound=pool[opening['first_words']-1]['end']
     cuts=[]
@@ -602,6 +621,17 @@ def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto
         closing=groups[-1],ending_review=ending_review,keywords=keys if 'dynamic' in enabled else [],
         zoom_candidates=emphasis(edited,keys,duration) if 'zoom' in enabled else [],
         score=score(join(edited),intro,groups[-1]) if 'score' in enabled else None)
+    if use_v2:
+        result['peggy_version']=2
+        result['warmup_frames']=warmup
+        if warmup and mode=='original':result['opening_decision']='trim_intro'
+        result['editorial']=peggy_v2.structure(join(edited),pick.get('headline',''))
+        result['editorial']['kind']=kind if kind!='off' else tone
+        limit=2 if tone in ('emotion','comedy','story') else 3
+        events=sorted(result['zoom_candidates'],key=lambda row:-row['amount'])[:limit]
+        for event in events:
+            event['amount']=min(event['amount'],.035 if tone in ('emotion','story') else .045)
+        result['zoom_candidates']=sorted(events,key=lambda row:row['peak'])
     return result,edited
 
 

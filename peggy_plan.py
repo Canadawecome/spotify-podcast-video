@@ -65,7 +65,7 @@ def normalize(words):
     return result
 
 
-def groups(words):
+def groups(words, max_words=6):
     """Find low-cost breaks across a sentence. Work per word is bounded."""
     n = len(words)
     keys = [key(w["text"]) for w in words]
@@ -73,7 +73,7 @@ def groups(words):
     ends = [n] * n
     for i in range(n - 1, -1, -1):
         length = -1
-        for j in range(i, min(n, i + 6)):
+        for j in range(i, min(n, i + max_words)):
             w = words[j]
             if j > i:
                 prev = words[j-1]
@@ -146,13 +146,13 @@ def classify(group):
     return "white", "glide", "dialogue"
 
 
-def plan(words, y=None):
+def plan(words, y=None, *, compact=False):
     """Build a non-stacking timeline except for deliberate, paired lines."""
     if y is None:
         y = .58
     if not .05 <= y <= .95:
         raise ValueError("Choose a subtitle height between 0.05 and 0.95")
-    rows = list(groups(normalize(words)))
+    rows = list(groups(normalize(words), 4 if compact else 6))
     cues, echoes = [], {}
     special_at = beam_at = -math.inf
     for j, row in enumerate(rows):
@@ -183,7 +183,7 @@ def plan(words, y=None):
         if cues:
             last = cues[-1]
             # Keep a reasoning beat above its punchline. Do not bridge silence or speakers.
-            pair = (last["slot"] == "single" and last["color"] != PALETTE[color]
+            pair = (not compact and last["slot"] == "single" and last["color"] != PALETTE[color]
                     and 0.45 <= start - last["start"] <= 1.66
                     and a - last["words"][-1]["end"] < .21 and not row[0]["turn"]
                     and key(row[0]["text"]) not in {"if", "nếu"}

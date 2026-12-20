@@ -72,7 +72,7 @@ def command(mode,source,folder,left,right,title,style,bleep,sample):
 class App:
     def __init__(self,win):
         self.win=win
-        win.title('Peggy Dọc  •  Spotify Shorts')
+        win.title('Peggy Dọc V2  •  Spotify Shorts')
         win.configure(bg=BG)
         win.minsize(710,665)
         win.option_add('*Font','{Segoe UI} 10')
@@ -92,7 +92,7 @@ class App:
         self.sample=tk.BooleanVar(value=True)
         bar=tk.Frame(win,bg=NAVY,padx=26,pady=18)
         bar.pack(fill='x')
-        tk.Label(bar,text='Peggy Dọc',font=('Segoe UI',20,'bold'),bg=NAVY,fg='white').pack(side='left')
+        tk.Label(bar,text='Peggy Dọc V2',font=('Segoe UI',20,'bold'),bg=NAVY,fg='white').pack(side='left')
         tk.Label(bar,text='9:16     /     1080 × 1920',font=('Segoe UI',11,'bold'),bg=NAVY,fg='#8eead4').pack(side='right')
         body=tk.Frame(win,bg=BG,padx=26,pady=14)
         body.pack(fill='both',expand=True)

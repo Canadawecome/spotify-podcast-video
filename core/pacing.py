@@ -83,6 +83,11 @@ def _parts(plan,words,audio,enabled,minimum):
         if i==0 and plan['cold_open']=='move':
             floor=1.5 if plan['opening_decision']=='manual' else plan['opening_profile']['minimum']
             r=min(r,max(1.,plan['opening_seconds']/floor))
+        if plan.get('peggy_version')==2:
+            tone=plan['editorial']['kind']
+            if i in (0,count-1) or tone=='comedy':r=1.
+            elif tone in ('emotion','story'):r=min(1.01,r)
+            else:r=min(1.03,r)
         row['target_rate']=round(r,5)
         size=row['end']-row['start']
         row['save']=max(0,size-math.ceil(size/r-1e-7))
@@ -102,6 +107,8 @@ def _parts(plan,words,audio,enabled,minimum):
             elif i==count-1:z=.005
             elif i==order[0]:z=0.
             else:z=.016 if i==2 else .008
+        if plan.get('peggy_version')==2 and z:
+            z=min(z, .012 if plan['editorial']['kind'] in ('emotion','story') else .018)
         row.update(out_start=offset,out_end=offset+keep,rate=round(size/keep,6),crop=z)
         offset+=keep
     return rows
@@ -136,6 +143,8 @@ def schedule(pick,words,audio,enabled,short=False,shade=0):
     if pick.get('headline') and pick.get('seconds'):
         plan['headline_source_seconds']=pick['seconds']
         plan['headline_seconds']=max(1.5,seconds_at(rows,pick['seconds']))
+        if plan.get('peggy_version')==2 and not pick.get('fixed_headline_time'):
+            plan['headline_seconds']=round(min(5.,max(3.,pick['seconds'])),3)
     return total/FPS
 
 def scenes_at(rows,scenes):
