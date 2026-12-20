@@ -177,8 +177,8 @@ class App:
         for x in (self.hlabel,self.headline,self.check1,self.check2):
             x.configure(state='disabled' if man else 'normal')
         self.hint.configure(text=('Nhập phút:giây. Chế độ này giữ nguyên tiếng và lời, không bíp hay thêm headline. Nhanh dùng khung giữa.' if man else
-            'Nhập mã như K27-6. Dùng video ngang trong thư viện riêng của Studio.' if lib else
-            'Mỗi đoạn dài 61–89 giây. Bỏ chọn Dựng thử nếu muốn xuất nhiều clip. SPAN 2× cần thêm thời gian.'))
+            'Nhập mã như K27-6. Peggy nguyên bản · Cold Open bắt buộc. Cần video ngang trong kho.' if lib else
+            '61–89 giây · Phụ đề Peggy nguyên bản · Cold Open bắt buộc 2–10 giây. Bỏ chọn Dựng thử để xuất nhiều clip.'))
 
     def browse(self):
         f=filedialog.askopenfilename(filetypes=[('Video MP4','*.mp4')])

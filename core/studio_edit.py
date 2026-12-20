@@ -556,12 +556,19 @@ def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto
     pool=[w for w in ws if a/FPS<=(w['start']+w['end'])/2<b/FPS]
     if not pool:raise ValueError('Thiếu mốc lời thoại trong đoạn đã chọn.')
     if use_v2 and 'cold' in enabled and not forced:
-        hook,opening=peggy_v2.choose(pool,audio,a,b,pick.get('headline',''),style,avoid,pick.get('opening_bonus',0))
+        hook,opening=peggy_v2.required(pool,audio,a,b,pick.get('headline',''),style,avoid,pick.get('opening_bonus',0))
     elif 'cold' in enabled:
         hook,opening=choose_opening(pool,audio,a,b,forced,pick.get('headline','')+' '+pick.get('video_title',''),style,avoid,pick.get('opening_bonus',0))
     else:
         hook=None
         opening=dict(kind='off',decision='off',first_words=next(sentences(pool))[1])
+    if use_v2:
+        if not hook or not (a<hook['a']<hook['b']<b and 2*FPS<=hook['b']-hook['a']<=10*FPS):
+            raise ValueError('Peggy V2 cần Cold Open 2–10 giây lấy từ phía sau. Hãy chọn đoạn khác.')
+        import speech_filter
+        if (speech_filter.rules(hook['line'].split()) or
+                any(hook['a']/FPS<y and hook['b']/FPS>x for x,y in avoid)):
+            raise ValueError('Cold Open trùng mốc lọc âm. Hãy chọn câu khác.')
     decision=opening['decision']
     kind=opening['kind']
     if kind!='off':
@@ -600,9 +607,23 @@ def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto
         spans=trial
         removed.append(dict(source_start=round(x/FPS,3),source_end=round(y/FPS,3),reason=reason))
     mode='original' if 'cold' in enabled else 'off'
+    opening_spans=1
     if hook:
         start=(hook['a'],hook['b'])
-        spans=[start]+subtract(spans,*start)
+        lead=[start]
+        tail=subtract(spans,*start)
+        if use_v2:
+            # Tighten only verified silence inside the teaser. Its source is
+            # removed in full from the body, including the dropped pauses.
+            for x,y,reason in sorted(cuts,key=lambda c:c[0]-c[1]):
+                if reason!='pause' or not any(i+9<=x<y<=j-9 for i,j in lead):continue
+                if y-x<10 or length(lead)+length(tail)-(y-x)<lower:continue
+                if length(lead)-(y-x)<2*FPS or len(lead)>=3:continue
+                if any(w['start']<y/FPS and w['end']>x/FPS for w in pool):continue
+                lead=subtract(lead,x,y)
+                removed.append(dict(source_start=x/FPS,source_end=y/FPS,reason='pause'))
+        opening_spans=len(lead)
+        spans=lead+tail
         mode='move'
     assert lower<=length(spans)<=upper
     edited=time_words(pool,spans)
@@ -612,7 +633,11 @@ def timeline(ws,audio,pick,enabled,short=False,fixed=False,forced='',style='auto
     groups=[join(edited[i:j]) for i,j in sentences(edited)]
     duration=length(spans)/FPS
     intro=hook['line'] if mode=='move' else join(edited[:opening['first_words']])
-    opening_time=(spans[0][1]-spans[0][0])/FPS if hook else max(0,bound-a/FPS)
+    opening_time=length(spans[:opening_spans])/FPS if hook else max(0,bound-a/FPS)
+    if use_v2:
+        if join([w for w in edited if w['section']<opening_spans])!=intro:
+            raise ValueError('Lời mở không khớp đoạn nguồn. Hãy kiểm tra mốc cắt.')
+        opening.update(source_frames=list(start),sections=opening_spans,required=True)
     if mode=='off' or opening_time>10:opening_time=0
     keys=keywords(edited,pick.get('headline',''))
     result=dict(source_seconds=round(base_duration,3),seconds=round(duration,3),
@@ -674,7 +699,7 @@ def prepare(video,words,pick,enabled,short=False,cached=None,forced='',use_asr=T
             avoid.extend((r['start'],r['end']) for r in json.loads(reviewed.read_text('utf-8-sig')).get(pick['source_id'],[]))
     import history
     avoid.extend((r['start'],r['end']) for r in history.corrections(pick))
-    plan,edited=timeline(ws,audio,pick,enabled,short,cached is not None,forced,style,avoid,hits)
+    plan,edited=timeline(ws,audio,pick,enabled,short,cached is not None and not pick.get('auto_bounds'),forced,style,avoid,hits)
     plan.update(aligned=ratio,timing=('cached' if cached is not None else 'whisper') if ratio else 'srt',
                 features=sorted(enabled))
     pick['studio']=plan

@@ -11,6 +11,9 @@ import studio_edit as st
 import peggy_v2 as v2
 import portrait
 import peggy_words
+from unittest.mock import patch
+from types import SimpleNamespace
+import shorts
 
 class Audio:
     floor=-44
@@ -43,6 +46,55 @@ class EditTests(unittest.TestCase):
         self.assertEqual(st.join(new[:h['words']]),h['line'])
         self.assertCountEqual([w['word'] for w in self.text],[w['word'] for w in new])
         self.assertEqual(p['decision'],'stronger_opener')
+    def test_required_rejects_missing_active_and_filtered_hooks(self):
+        for audio,avoid in [(Audio(-14),()),(Audio(),[(0,21)])]:
+            with self.assertRaises(v2.NoColdOpen):
+                v2.required(self.text,audio,0,600,'When someone leaves','auto',avoid,0)
+        with self.assertRaises(v2.NoColdOpen):
+            v2.required(self.text[:7],Audio(),0,600,'single line','auto',[],0)
+    def test_required_uses_real_spans_even_when_baseline_wins(self):
+        audio=Audio()
+        audio.base=0
+        audio.last=2100
+        self.text[:7]=words((.1,"My family helped me deal with grief."))
+        pick=dict(start=0,end=70,clip='C',peggy_version=2,headline='My family',opening_bonus=-100)
+        plan,edited=st.timeline(self.text,audio,pick,{'cold'},fixed=True)
+        self.assertEqual(plan['cold_open'],'move')
+        self.assertEqual(plan['opening_decision'],'required_opener')
+        self.assertTrue(2<=plan['opening_seconds']<=10)
+        a,b=plan['opening_profile']['source_frames']
+        self.assertGreater(a,0)
+        self.assertTrue(all(j<=a or i>=b for i,j in plan['spans'][1:]))
+        self.assertCountEqual([w['word'] for w in self.text],[w['word'] for w in edited])
+        with self.assertRaises(ValueError):
+            st.timeline(self.text,audio,pick,set(),fixed=True)
+    def test_original_captions_keep_native_effects(self):
+        cues=portrait.timed_cues(self.text,20,[])
+        self.assertTrue(all(c['effect']!='word' for c in cues))
+        self.assertTrue(all(len(c['words'])<=6 for c in cues))
+        self.assertEqual([w['text'] for c in cues for w in c['words']],
+                         [w['word'].strip() for w in self.text])
+    def test_stationary_portrait_in_background(self):
+        shots=[[(90,100,60),(340,120,62)] for _ in range(6)]
+        still=np.zeros((360,640,3),dtype=np.uint8)
+        live=still.copy()
+        live[90:150,310:370]=35
+        single=shorts.speakers.foreground_faces(shots,still,live)
+        self.assertEqual(single,[[(340,120,62)]]*6)
+        live[70:130,60:120]=20
+        self.assertEqual(shorts.speakers.foreground_faces(shots,still,live),shots)
+        self.assertEqual(shorts.speakers.foreground_faces(shots,still,still),shots)
+    def test_replacement_preserves_identity(self):
+        args=SimpleNamespace(count=1,short=False,srt_only=False,hook_style='auto',topic='test',
+                             feedback=SimpleNamespace(bonus=lambda *a:0))
+        pool=[dict(start=i,end=i+70,episode='keep',text='test') for i in (0,90)]
+        with patch.object(shorts,'set_title'),patch.object(shorts.hd,'signature',return_value='vid'), \
+                patch.object(st,'prepare',side_effect=[v2.NoColdOpen('skip'),None]):
+            jobs=shorts.choose_with_cold_open('video',[],pool,args,{'cold'},'K24')
+        self.assertEqual(len(jobs),1)
+        self.assertEqual(jobs[0][2]['episode'],'keep')
+        self.assertEqual(jobs[0][2]['start'],90)
+        self.assertEqual(jobs[0][2]['clip'],'Clip-01')
     def test_no_cuts_on_active_audio(self):
         self.assertIsNone(self.decide(db=-14)[0])
         self.assertIsNone(v2.seam(Audio(),3.,3.04))

@@ -7,9 +7,9 @@ Bản 9:16 kết hợp [Peggy Studio](https://github.com/Canadawecome/peggy-stud
 Chế độ **Tự chọn đoạn** dùng V2 theo mặc định. Các quy tắc biên tập được thiết kế từ việc so sánh 16 TikTok và 4 YouTube Shorts. Chương trình chạy tại máy và không dùng credit vidIQ mỗi lần dựng.
 
 - Khi chọn đoạn mới, Peggy cộng điểm cho chi tiết chuyển ý và câu kết liên quan tới câu mở. Điểm này hỗ trợ biên tập, không dự báo lượt xem.
-- Peggy so sánh câu đầu với các câu trọn ý trong 70% đầu đoạn. Nếu có một câu mạnh hơn và tìm được khoảng ngắt an toàn, chương trình chuyển câu đó lên trước đúng một lần. Với lời dẫn dài, Peggy có thể bỏ phần dẫn và vào thẳng ý chính. Nếu độ tin cậy thấp, chương trình giữ nguyên thứ tự.
+- **Cold Open bắt buộc** trong Studio V2. Peggy chuyển một hoặc hai câu ở phía sau lên đầu, bỏ đoạn đó khỏi vị trí cũ và căn lại phụ đề, hình, tiếng cùng mốc bíp. Phần mở dài 2–10 giây sau khi rút khoảng lặng. Nếu thiếu điểm ngắt an toàn, chế độ tự chọn thử đoạn khác cùng tập. Với mốc hoặc tiêu đề đã duyệt, chương trình báo lỗi để giữ đúng nội dung bạn chọn.
 - Mốc thử cho câu mở là 2–4 giây với tranh luận hoặc phát ngôn bất ngờ, 2–5 giây với hài, 3–6 giây với kiến thức, 4–7 giây với cảm xúc và 4–8 giây với tự sự. Peggy ưu tiên câu trọn ý. Khi đọc lại, chú ý điểm nối và xem lời đáp còn đúng ngữ cảnh không.
-- Tiêu đề tự động hiện 3–5 giây. Phụ đề Peggy hiển thị một dòng gồm 1–4 từ và đổi màu theo từ đang nói. Giữ nhịp gốc ở đầu và cuối, giảm độ phóng khi kể chuyện, giữ góc đôi nếu không xác định được người đang nói.
+- Tiêu đề tự động hiện 3–5 giây. **Peggy nguyên bản** là kiểu phụ đề mặc định, với cụm tối đa 6 từ, màu và chuyển động theo lời thoại, có thể ghép hai dòng. Nếu máy có phông riêng, đặt tại `fonts/Bestoom Bold.otf`. Khi thiếu phông này, Peggy dùng Montserrat ExtraBold. Bộ dựng kiểm tra chuyển động để tránh nhầm ảnh chân dung trong nền với khách mời.
 - Dùng `--peggy-version 1` để thử lại kiểu dựng cũ. `--headline-seconds` vẫn ưu tiên thời gian nhập tay. Chế độ **Cắt theo mốc** dùng mốc do bạn chọn.
 
 ### Windows
@@ -32,13 +32,14 @@ python studio.py episode.mp4 --portrait --start 90 --duration 65 -o portrait.mp4
 
 | Chế độ | Hành vi |
 | --- | --- |
-| `shorts.py` | Chọn đoạn 61–89 giây, tránh đoạn trùng theo thời gian và lời, cân nhắc đổi mở đầu, điều chỉnh nhịp, kiểm tra câu kết, thêm headline và chữ Peggy. Ưu tiên hội thoại tiếng Anh. Có thể trả về ít đoạn hơn yêu cầu. |
+| `shorts.py` | Chọn đoạn 61–89 giây, tránh đoạn trùng theo thời gian và lời, chuyển câu mở lên đầu, điều chỉnh nhịp, kiểm tra câu kết, thêm headline và chữ Peggy. Ưu tiên hội thoại tiếng Anh. Có thể trả về ít đoạn hơn yêu cầu. |
 | `--topic "friendship"` | Lọc theo từ khóa trong phụ đề. |
 | `--sample` | Xuất một MP4 thử và bỏ qua ghi lịch. `--preview` chỉ xuất kế hoạch. |
 | `--bleep beep` | Bíp và che một số từ tục tiếng Anh trong chế độ tự chọn. Dùng `mute` để tắt tiếng ở các mốc đó. Cần nghe lại trước khi đăng. |
 | `--no-grade` | Dựng nhanh, giữ màu gốc và phụ đề động. |
 | `--span` | Bật thêm SPAN 2×. Chi phí tính toán cao, nhất là trên CPU. |
 | `--captions ass` | Dùng kiểu phụ đề karaoke cũ. |
+| `--captions peggy-compact` | Chọn lại kiểu phụ đề một dòng, tối đa 4 từ và tô vàng từ đang nói. |
 | `studio.py --portrait` | Dựng theo mốc, giữ lời và tiếng gốc. Chọn `--framing auto`, `center` hoặc `fit`. Có thể dùng `--size 4k`. |
 
 Chế độ tự chọn cần phụ đề gốc. Nếu đã có Whisper trên máy, Studio dùng thêm nhận dạng giọng để căn từ. Khi chưa có mô hình, các mốc có thể chỉ là ước lượng. Cắt theo mốc có thể chép lời nếu thiếu SRT. Nguồn SDR nên dùng pixel vuông và xoay đúng chiều trước khi đưa vào.

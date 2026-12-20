@@ -157,6 +157,109 @@ def choose(ws,audio,start,end,context,requested,avoid,bonus):
     details.update(decision='stronger_opener',first_words=winner['words'],chosen_value=winner['score'],minimum=winner['minimum'])
     return winner,details
 
+class NoColdOpen(ValueError):
+    """No safe reordering. Try a different excerpt rather than duplicating audio."""
+
+
+def boundary(audio, left, right, before):
+    """Whisper often assigns the same timestamp to both sides of a pause.
+    Refine that estimate using an actual quiet valley between the word centres.
+    """
+    lo,hi=left['end'],right['start']
+    p=seam(audio,lo,hi,before)
+    if p is not None:
+        return p,True
+    low=max((left['start']+lo)/2+.025,lo-.14,hi-.29 if before else lo-.14)
+    high=min((hi+right['end'])/2-.025,hi+.14,lo+.32 if not before else hi+.14)
+    target=hi-.07 if before else lo+.10
+    valleys=[]
+    for frame in range(math.ceil(low*30),math.floor(high*30)+1):
+        t=frame/30
+        db=audio.dbs(t-.021,t+.021)
+        if len(db)<4 or max(db)>audio.floor+12 or np.median(db)>audio.floor+7:continue
+        valleys.append((abs(t-target)+.006*max(0,float(max(db))-audio.floor),frame))
+    return (min(valleys)[1],False) if valleys else (None,False)
+
+
+def required(ws,audio,start,end,context,requested,avoid,bonus):
+    """Prefer the original V2 shortlist, then widen the duration and topic
+    match. Never turn the first line or a copy of it into a fake teaser.
+    """
+    winner,details=choose(ws,audio,start,end,context,requested,avoid,bonus)
+    if winner and st.words_of(winner['line'])!=st.words_of(details['original']):
+        return winner,details
+    groups=list(st.sentences(ws))
+    kind=details['kind']
+    lo,hi=WINDOWS[kind]
+    freq=Counter(t for i,j in groups for t in editor.terms(st.join(ws[i:j])))
+    focus=editor.terms(context)|{w for w,c in freq.items() if c>=2}
+    transcript_only=not any('confidence' in w for w in ws)
+    opts=[]
+    for pos,(i,j) in enumerate(groups[1:-1],1):
+        if ws[i]['start']<start/30+1.6:continue
+        previous=st.join(ws[groups[pos-1][0]:i])
+        first=st.join(ws[i:j])
+        if previous.rstrip('”"').endswith('?') and not first.rstrip('”"').endswith('?'):continue
+        if first[0].islower() or re.match(r"^(?:talk about\.|especially if |was |were |has |had |am |is |have )",first,re.I):continue
+        for n in (1,2):
+            if pos+n>=len(groups):continue
+            k=groups[pos+n-1][1]
+            if not 4<=k-i<=39:continue
+            line=st.join(ws[i:k])
+            question=first.rstrip('”"').endswith('?')
+            quoted=bool(re.search(r"\b(?:asked|says?|said|(?:they|people) were like|everybody's like)\b",first,re.I))
+            if n==2:
+                second=st.join(ws[j:k])
+                if FILL.fullmatch(first) or ws[j]['start']-ws[j-1]['end']>1.1:continue
+                if not question and not (editor.terms(first)&editor.terms(second) or
+                       re.match(r"^(?:but|instead|until|except|suddenly|that's when|he|she|they|it|this|that|and then)\b",second,re.I)):
+                    continue
+            if (line.rstrip('”"').endswith('?') and not quoted) or not st.full(line) or line.endswith(('...','…')):continue
+            if st.words_of(first)==st.words_of(st.join(ws[:groups[0][1]])):continue
+            if hd.AD.search(line) or hd.END.search(line.rstrip(' .?!"')) or END.search(line):continue
+            if FILL.match(line) or SOFT.match(line) or not editor.terms(line):continue
+            if re.match(r'^(?:because|which|until then|as you said|your question|yeah|okay|um|uh|and then)\b',line,re.I) and not quoted:continue
+            if re.search(r'\b(?:what you said|um|uh|subscribe|promo code)\b',line,re.I):continue
+            if speech_filter.rules([w['word'] for w in ws[i:k]]):continue
+            if not 1.5<=ws[k-1]['end']-ws[i]['start']<=10.2:continue
+            if max(ws[z]['start']-ws[z-1]['end'] for z in range(i+1,k))>1.55:continue
+            prob=sum(w.get('confidence',0) for w in ws[i:k])/(k-i)
+            if not transcript_only and (prob<.52 or not all(any(w.get('confidence',0)>=.5 for w in part)
+                                  for part in (ws[i:i+2],ws[k-2:k]))):continue
+            a,clean_in=boundary(audio,ws[i-1],ws[i],True)
+            b,clean_out=boundary(audio,ws[k-1],ws[k],False)
+            if a is None or b is None or a<=start+40 or b>=end-90:continue
+            if transcript_only and not (clean_in and clean_out):continue
+            if b>start+.9*(end-start) or not 60<=b-a<=300:continue
+            if any(a/30-.12<y and b/30+.12>x for x,y in avoid):continue
+            if ws[i]['start']-a/30>.34 or b/30-ws[k-1]['end']>.45:continue
+            seconds=(b-a)/30
+            following=st.join(ws[k:k+10])
+            if re.match(r'^(?:what you just|as you said|that.s why|exactly[.!]|in other words)\b',following,re.I):continue
+            score=value(line,focus,kind)+.65*st.impact(line)
+            if quoted and question:score+=4
+            if st.numbers(line) or st.NAMED.search(line):score+=2
+            if re.match(r"^(?:and|but|so) ",line,re.I) and len(editor.terms(line))>=3:score+=1
+            if n==2 and question:score+=1.5
+            if re.search(r"\b(\w+),?\s+\1\b",line,re.I):score-=3
+            if score<3.5:continue
+            merit=(score+prob+1.1*(clean_in+clean_out)-.55*abs(seconds-(lo+hi)/2)
+                 -2*(n==2 and not st.duet(first,st.join(ws[j:k]),kind))
+                 -2*bool(TRAIL.search(following))-2.5*(b>start+.7*(end-start))
+                 -3*bool(re.search(r'\b(?:i mean|you know|kind of|like like)\b',line,re.I)))
+            opts.append(dict(line=line,a=a,b=b,kind=kind,score=round(score,2),words=k-i,
+                             minimum=2.,merit=merit,clean_edges=int(clean_in)+int(clean_out)))
+    if not opts:
+        raise NoColdOpen('Không có Cold Open trọn câu 2–10 giây với điểm ngắt an toàn. Cần chọn đoạn khác.')
+    opts.sort(key=lambda x:-x['merit'])
+    winner=opts[0]
+    details.update(decision='required_opener',first_words=winner['words'],minimum=2.,
+                   chosen_value=winner['score'],eligible=len(opts),clean_edges=winner['clean_edges'],
+                   alternatives=[dict(line=o['line'],at=round(o['a']/30,3),
+                                 seconds=round((o['b']-o['a'])/30,3),value=o['score']) for o in opts[:3]])
+    return winner,details
+
+
 def trim_warmup(ws,audio,a,b,minimum,context,style,avoid):
     """A vague lead can be dropped only at a quiet boundary before a complete thought."""
     groups=list(st.sentences(ws))

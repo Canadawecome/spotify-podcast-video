@@ -2,6 +2,29 @@
 import cv2
 import numpy as np
 
+def foreground_faces(detections,anchor,frame):
+    """Reject a motionless background portrait only with a moving alternative.
+    A quiet guest, a brief cut or two still people should retain the split.
+    """
+    if len(detections)<4 or anchor is None:return detections
+    pairs=[sorted(p) for p in detections if len(p)==2]
+    if len(pairs)<3:return detections
+    values=np.array(pairs,float)
+    pts=np.median(values,axis=0)
+    def change(pt):
+        x,y,w=pt
+        r=round(w*.39)
+        a,b=max(0,round(y)-r),max(0,round(x)-r)
+        d=cv2.absdiff(anchor[a:a+2*r,b:b+2*r],frame[a:a+2*r,b:b+2*r])
+        return float(d.mean()) if d is not None else 100.
+    differences=[change(p) for p in pts]
+    still=int(np.argmin(differences))
+    if differences[still]>2.0 or differences[1-still]<6:return detections
+    if np.max(np.std(values[:,still,:2],axis=0))>3.5:return detections
+    x,y,w=pts[still]
+    cleaned=[[p for p in row if abs(p[0]-x)>.45*w or abs(p[1]-y)>.5*w] for row in detections]
+    return [row for row in cleaned if row]
+
 def patch(gray,face):
     # YuNet five landmarks. Normalize to eye spacing and roll, measure mouth
     # changes relative to nearby rigid facial features to suppress head motion.

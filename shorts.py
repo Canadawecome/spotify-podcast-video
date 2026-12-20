@@ -220,10 +220,17 @@ def layouts(video, start, duration, audio=None, tracked=None):
     track=speakers.Track(audio,start) if audio is not None else None
     scenes = []
     prev = None
+    first=last=None
+    def finish_scene():
+        if scenes and getattr(audio,'prefer_single',False):
+            scenes[-1][1]=speakers.foreground_faces(scenes[-1][1],first,last)
     for i, frame in enumerate(pipe_frames(video, start, duration, width, 360, 30)):
         tiny = cv2.resize(frame, (64,36))
         if prev is None or cv2.absdiff(tiny, prev).mean() > 19:
+            finish_scene()
             scenes.append([i, []])
+            first=frame
+        last=frame
         prev = tiny
         if i % (3 if track else 8) and i != scenes[-1][0]:
             continue
@@ -238,6 +245,7 @@ def layouts(video, start, duration, audio=None, tracked=None):
                 track.see(scenes[-1][0],i,frame,pair)
         elif points:
             scenes[-1][1].append(points[:1])
+    finish_scene()
     result = {}
     for index, detections in scenes:
         if detections:
@@ -415,15 +423,18 @@ def render_studio(video, audio, words, pick, target, args):
     events=studio.zooms(plan,scenes)
     times=sorted(scenes)
     split=[(i/30,j/30)for i,j in zip(times,times[1:]+[count]) if len(scenes[i])==2]
-    peggy='dynamic' in plan['features'] and args.captions=='peggy'
-    compact=plan.get('peggy_version')==2
+    peggy='dynamic' in plan['features'] and args.captions in ('peggy','peggy-compact')
+    compact=args.captions=='peggy-compact'
     cues=timed_cues(words,count/30,split,compact=compact) if peggy else []
-    if peggy and compact:
-        actual=[w['text'] for c in cues for w in c['words']]
-        if actual!=[w['word'].strip() for w in words]:
-            raise ValueError('Peggy V2 mất hoặc đổi thứ tự từ sau khi chia cụm.')
-        plan['caption_max_words']=max(len(c['words']) for c in cues)
     if peggy and not cues:raise ValueError('Không tạo được phụ đề Peggy.')
+    if peggy:
+        from peggy_plan import normalize
+        actual=[w['text'] for c in cues for w in c['words']]
+        expected=normalize([dict(text=w['word'],start=w['start'],end=w['end']) for w in words])
+        if actual!=[w['text'] for w in expected]:
+            raise ValueError('Peggy mất hoặc đổi thứ tự từ sau khi chia cụm.')
+        plan['caption_max_words']=max(len(c['words']) for c in cues)
+        plan['caption_style']='peggy-compact' if compact else 'peggy-original'
     finish=Finish(cues,font=args.font,span=args.span,provider=args.provider,
                   zoom='zoom' in plan['features'],look=not args.no_grade)
     print(f'9:16 · {count} khung · {len(cues)} cụm Peggy · {len(times)} cảnh',flush=True)
@@ -906,13 +917,47 @@ def existing_menu(args):
     return batch
 
 
+def choose_with_cold_open(video,words,candidates,args,enabled,channel):
+    """Test unused, non-overlapping ranked intervals until the quota is met.
+    Cache speech timing locally for the final render of accepted excerpts.
+    """
+    from peggy_v2 import NoColdOpen
+    accepted=[]
+    used=set()
+    for candidate in candidates:
+        pick=dict(candidate)
+        pick.update(clip=f'Clip-{len(accepted)+1:02}',channel=channel,topic=args.topic,
+                    peggy_version=2,auto_bounds=True,
+                    source_id=hd.signature(video)+'-'+str(pick['start'])+'-'+str(pick['end']))
+        trial=set(used)
+        set_title(pick,args,{},trial)
+        pick['opening_bonus']=args.feedback.bonus(channel,'opening','move')
+        hits=[]
+        try:
+            studio.prepare(video,words,pick,enabled,args.short,None,'',
+                           not args.srt_only,hits,args.hook_style)
+        except NoColdOpen as exc:
+            print(f"Đổi đoạn tại {pick['start']:.1f}s · {exc}",flush=True)
+            continue
+        pick.pop('studio',None)
+        accepted.append((video,words,pick,hits))
+        used=trial
+        if len(accepted)>=args.count:break
+    if not accepted:
+        raise ValueError('Không còn đoạn phù hợp có Cold Open an toàn. Hãy thử tập khác.')
+    if len(accepted)<args.count:
+        print(f'Đủ điều kiện {len(accepted)}/{args.count} đoạn có Cold Open.',flush=True)
+    return accepted
+
+
 def main():
     p=argparse.ArgumentParser(description='Spotify Shorts · 9:16')
     p.add_argument('source',nargs='?')
     p.add_argument('--episode',type=int,default=1)
     p.add_argument('--count',type=int)
     p.add_argument('--topic',default='')
-    p.add_argument('--captions',choices=['peggy','ass'],default='peggy')
+    p.add_argument('--captions',choices=['peggy','peggy-compact','ass'],default='peggy',
+                   help='Mặc định Peggy nguyên bản. peggy-compact dùng một dòng tô vàng từng từ.')
     p.add_argument('--peggy-version',type=int,choices=(1,2),default=2,help='Phiên bản dựng Studio. Mặc định là Peggy V2.')
     p.add_argument('--font',type=Path,help='Phông chữ riêng cho Peggy')
     p.add_argument('--span',action='store_true',help='Phục hồi SPAN 2×, chậm trên CPU')
@@ -971,6 +1016,8 @@ def main():
     off={x.strip().lower() for x in args.disable.split(',') if x.strip()}
     if off-set(studio.FEATURES):p.error('Tính năng không hợp lệ: '+', '.join(sorted(off-set(studio.FEATURES))))
     enabled=set(studio.FEATURES)-off
+    if args.peggy_version==2 and 'cold' in off and not (args.classic or args.existing or args.existing_menu):
+        p.error('Peggy V2 bắt buộc có Cold Open. Bỏ cold khỏi --disable.')
     if args.cut_fillers:
         if 'silence' in off or args.classic or args.existing:p.error('--cut-fillers cần bật lọc khoảng lặng khi dựng từ video ngang.')
         enabled.add('fillers')
@@ -1051,10 +1098,19 @@ def main():
         candidates=[x for x in candidates if needle in ' '+hd.key(x['text'])+' ']
         if not candidates:p.error('Không có đoạn phù hợp chứa câu mở này.')
         if not rescore:candidates=candidates[:1]
-    picks=candidates if args.classic else editor.select(candidates,args.count,args.feedback,channel,
+    auto_cold=(not args.classic and args.peggy_version==2 and not
+               (args.hook or args.headline or args.headlines or args.title or args.edit))
+    limit=len(candidates) if auto_cold else args.count
+    picks=candidates if args.classic else editor.select(candidates,limit,args.feedback,channel,
             args.topic,safe=not args.include_review and args.bleep!='off',rescore=rescore,version=args.peggy_version)
     if not picks:
         raise ValueError('Không còn đoạn đủ dài phù hợp với lịch và bộ lọc. Hãy bỏ từ khóa hoặc thử tập khác.')
+    if auto_cold:
+        jobs=choose_with_cold_open(video,words,picks,args,enabled,channel)
+        batch=new_folder(out,video.stem)
+        studio_batch(jobs,args,enabled,batch)
+        if interactive:webbrowser.open(batch.as_uri())
+        return batch
     if len(picks)<args.count:print(f'Đủ điều kiện {len(picks)}/{args.count} đoạn.',flush=True)
     entries=hd.load_csv(args.headlines) if args.headlines else {}
     used=set()
