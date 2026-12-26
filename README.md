@@ -201,3 +201,8 @@ Công cụ đếm video duy nhất và so khớp từ trong tiêu đề cùng th
 không tìm thấy ứng viên. “Chưa thấy bản đủ” chỉ áp dụng trong mẫu đã tìm.
 Kiểm tra link YouTube trước khi kết luận vì bản đăng lại có thể đổi tên
 hoặc chỉ có âm thanh.
+
+## Zyphx Lab
+
+See [zyphx_lab/README.md](zyphx_lab/README.md) for the portable open-source recipe engine, Popcorn Movie hybrid renderer, research index and tests.
+

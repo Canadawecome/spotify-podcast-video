@@ -1,0 +1,1031 @@
+{
+  "version": "0.5-popcorn-open-plugins",
+  "evidence": {
+    "youtube_videos": 100,
+    "deep_breakdowns": 10,
+    "transcripts": 22,
+    "downloaded_assets": 6,
+    "scope": "Public tutorials and local reference files. Recipes are abstractions for original edits.",
+    "youtube_channel": "https://www.youtube.com/@zyphxman/shorts",
+    "youtube_channel_id": "UCXrepBR-n5JORjNsSuBQWvg",
+    "channel_shorts_indexed": 85,
+    "shortform_walkthroughs": 85,
+    "tutorial_walkthroughs": 3,
+    "last_research": "2026-12-25",
+    "longform_videos_indexed": 50,
+    "longform_walkthroughs": 5,
+    "facebook_reel_analysis_attempts": 5,
+    "facebook_reel_analysis_status": "vidIQ rejected Facebook URLs as INVALID_ARGUMENT",
+    "popcorn_movie_channel": "https://www.youtube.com/@PopcornMovie666",
+    "popcorn_video_sample": "OILGk13vzDQ",
+    "popcorn_short_walkthroughs": 5,
+    "popcorn_channel_shorts_indexed": 85,
+    "open_popcorn_plugins": "Codex/open_popcorn_plugins.py",
+    "popcorn_recipe_count": 4
+  },
+  "defaults": {
+    "pov_banner": {
+      "enabled": true,
+      "position": "top",
+      "motion": "slide_down_then_up",
+      "text_source": "scene.subtitle, then scene.title",
+      "opt_out": "--no-pov",
+      "max_chars": 122
+    }
+  },
+  "recipes": {
+    "velocity_ramp": {
+      "label": "Speed ramp theo beat",
+      "triggers": [
+        "movement",
+        "music_marker",
+        "action"
+      ],
+      "passes": [
+        "stabilize",
+        "beat_markers",
+        "time_remap",
+        "speed_graph",
+        "motion_blur",
+        "impact_flash",
+        "color"
+      ],
+      "native_ae": [
+        "Warp Stabilizer",
+        "Tracker",
+        "Time Remapping",
+        "Graph Editor",
+        "CC Force Motion Blur",
+        "Brightness & Contrast"
+      ],
+      "open_source_equivalents": [
+        "ffmpeg setpts",
+        "OpenCV optical flow",
+        "moviepy timing map",
+        "custom I420 motion blur"
+      ],
+      "qc": [
+        "cut lands on movement or sound",
+        "no empty edge after stabilization",
+        "motion blur follows ramp",
+        "flash is shorter than one beat"
+      ]
+    },
+    "kinetic_text": {
+      "label": "Kinetic typography có mask",
+      "triggers": [
+        "dialogue",
+        "quote",
+        "headline"
+      ],
+      "passes": [
+        "split_phrase",
+        "anchor_point",
+        "mask_reveal",
+        "track_matte",
+        "easy_ease",
+        "speed_graph",
+        "optional_3d_parent"
+      ],
+      "native_ae": [
+        "Text Layers",
+        "Shape Layers",
+        "Track Matte",
+        "Null Object",
+        "3D Layer"
+      ],
+      "open_source_equivalents": [
+        "Pillow glyph masks",
+        "OpenCV I420 overlay",
+        "ASS or SVG pre-render"
+      ],
+      "qc": [
+        "line remains readable at thumbnail size",
+        "accent words do not cover eyes",
+        "entrance and exit have separate timing",
+        "dialogue layer stays independent"
+      ]
+    },
+    "object_matte_composite": {
+      "label": "Rotoscope và ghép chủ thể",
+      "triggers": [
+        "subject_isolation",
+        "background_replace",
+        "hair_detail"
+      ],
+      "passes": [
+        "first_frame_selection",
+        "refine_edge",
+        "alpha_overlay",
+        "motion_blur",
+        "camera_track",
+        "pre_render_alpha",
+        "composite_grade"
+      ],
+      "native_ae": [
+        "Object Matte",
+        "Roto Brush & Refine Edge",
+        "3D Camera Tracker",
+        "Lumetri Color",
+        "Gaussian Blur"
+      ],
+      "open_source_equivalents": [
+        "SAM or Matting models",
+        "OpenCV masks",
+        "PyAV alpha pipeline",
+        "ffmpeg premultiply"
+      ],
+      "qc": [
+        "hair edges remain stable",
+        "no matte chatter",
+        "camera movement is inherited",
+        "foreground and background share blur and grade"
+      ]
+    },
+    "documentary_3d": {
+      "label": "Parallax và motion graphics tài liệu",
+      "triggers": [
+        "map",
+        "photo_stack",
+        "documentary",
+        "explain"
+      ],
+      "passes": [
+        "asset_separation",
+        "3d_planes",
+        "camera_move",
+        "shadow_light",
+        "label_animation",
+        "sound_anchor"
+      ],
+      "native_ae": [
+        "3D Layers",
+        "Camera",
+        "Spot Light",
+        "Parenting",
+        "Drop Shadow"
+      ],
+      "open_source_equivalents": [
+        "Blender camera",
+        "SVG paths",
+        "Pillow cards",
+        "OpenCV compositing"
+      ],
+      "qc": [
+        "parallax has a clear focal plane",
+        "labels never drift",
+        "shadow direction matches light",
+        "camera move supports the story"
+      ]
+    },
+    "cinematic_grade": {
+      "label": "Color correction rồi mới tạo look",
+      "triggers": [
+        "flat_footage",
+        "skin_tone",
+        "noir",
+        "film_look"
+      ],
+      "passes": [
+        "exposure_balance",
+        "white_balance",
+        "skin_protection",
+        "contrast_curve",
+        "look",
+        "halation_or_grain",
+        "shot_match"
+      ],
+      "native_ae": [
+        "Lumetri Color",
+        "Curves",
+        "Gaussian Blur",
+        "Blend Modes"
+      ],
+      "open_source_equivalents": [
+        "OpenColorIO",
+        "FFmpeg curves",
+        "OpenCV LUT",
+        "custom grain"
+      ],
+      "qc": [
+        "skin does not shift with LUT",
+        "black level is stable",
+        "highlights do not clip",
+        "grain and halation stay below edge detail"
+      ]
+    },
+    "sound_first": {
+      "label": "Sound design theo không gian và hành động",
+      "triggers": [
+        "quiet_scene",
+        "impact",
+        "foley",
+        "dialogue"
+      ],
+      "passes": [
+        "temp_score",
+        "room_tone",
+        "foley",
+        "creative_sfx",
+        "score_edit",
+        "ducking",
+        "loudness_qc"
+      ],
+      "native_ae": [
+        "Premiere or Audition mix",
+        "Audio Keyframes"
+      ],
+      "open_source_equivalents": [
+        "FFmpeg amix",
+        "librosa markers",
+        "local SFX library",
+        "sox loudness"
+      ],
+      "qc": [
+        "every visible action has a reasoned sound",
+        "ambience remains in quiet cuts",
+        "music does not mask dialogue",
+        "true peak stays below delivery limit"
+      ]
+    },
+    "trailer_story": {
+      "label": "Trailer và movie highlight theo premise",
+      "triggers": [
+        "premise",
+        "escalation",
+        "reaction",
+        "trailer"
+      ],
+      "passes": [
+        "hook",
+        "premise",
+        "question",
+        "escalation",
+        "payoff",
+        "reaction_hold",
+        "sound_bridge"
+      ],
+      "native_ae": [
+        "Premiere edit",
+        "After Effects accents"
+      ],
+      "open_source_equivalents": [
+        "PyAV EDL",
+        "ffmpeg concat",
+        "whisper timestamps",
+        "local rhythm analysis"
+      ],
+      "qc": [
+        "premise is understood early",
+        "each cut changes information",
+        "reaction shots are retained",
+        "payoff is not buried by text"
+      ]
+    },
+    "pov_banner": {
+      "label": "POV title bar rủ xuống",
+      "triggers": [
+        "opening_headline",
+        "pov",
+        "context"
+      ],
+      "passes": [
+        "white_bar",
+        "two_line_layout",
+        "red_emphasis",
+        "ease_down",
+        "hold",
+        "ease_up",
+        "dialogue_clearance"
+      ],
+      "native_ae": [
+        "White Solid",
+        "Rectangle Mask",
+        "Text",
+        "Drop Shadow",
+        "Easy Ease"
+      ],
+      "open_source_equivalents": [
+        "pov_banner.py",
+        "Pillow",
+        "OpenCV I420"
+      ],
+      "qc": [
+        "bar movement follows measured curve",
+        "headline does not collide with dialogue",
+        "short line remains centered",
+        "exit is complete before action text"
+      ]
+    },
+    "short_hook_5s": {
+      "label": "Hook 5 giây theo payoff",
+      "triggers": [
+        "hook",
+        "opening_headline",
+        "premise",
+        "trailer"
+      ],
+      "passes": [
+        "cold_open",
+        "one_line_premise",
+        "dialogue_or_foley_first",
+        "micro_cuts",
+        "payoff_tease",
+        "music_entry"
+      ],
+      "native_ae": [
+        "Time Remapping",
+        "Graph Editor",
+        "S_BlurMoCurves",
+        "CC Force Motion Blur",
+        "Radial Blur"
+      ],
+      "open_source_equivalents": [
+        "PyAV shot planner",
+        "ffmpeg trim/concat",
+        "OpenCV motion blur",
+        "local rhythm markers"
+      ],
+      "qc": [
+        "first readable idea arrives before 2 seconds",
+        "no title blocks the face",
+        "sound cue lands with first visual change",
+        "payoff is previewed without spoiling it"
+      ]
+    },
+    "dialogue_to_drop": {
+      "label": "Thoại gốc đi vào beat drop",
+      "triggers": [
+        "dialogue",
+        "music_marker",
+        "payoff",
+        "reaction"
+      ],
+      "passes": [
+        "preserve_original_dialogue",
+        "caption_by_phrase",
+        "room_tone",
+        "music_duck",
+        "drop_marker",
+        "outro_montage"
+      ],
+      "native_ae": [
+        "Premiere or Audition mix",
+        "Audio Keyframes",
+        "Text Layers",
+        "Beat markers"
+      ],
+      "open_source_equivalents": [
+        "FFmpeg atrim/amix",
+        "Whisper timestamps",
+        "ASS captions",
+        "librosa onset markers"
+      ],
+      "qc": [
+        "speech stays intelligible",
+        "music enters after the setup",
+        "drop is tied to a visible payoff",
+        "outro montage is 4 to 6 seconds"
+      ]
+    },
+    "rotational_zoom": {
+      "label": "Rotational zoom theo tutorial Zyphx",
+      "triggers": [
+        "rotation",
+        "zoom",
+        "movement",
+        "transition"
+      ],
+      "passes": [
+        "anchor_point",
+        "scale_rotation_keyframes",
+        "ease_graph",
+        "motion_blur",
+        "wide_time",
+        "radial_blur",
+        "edge_check"
+      ],
+      "native_ae": [
+        "S_BlurMoCurves",
+        "JerryFlow V2",
+        "CC Wide Time",
+        "Radial Blur"
+      ],
+      "open_source_equivalents": [
+        "OpenCV affine warp",
+        "custom cubic easing",
+        "ffmpeg zoompan",
+        "I420 motion blur"
+      ],
+      "qc": [
+        "no black bars",
+        "subject remains inside the frame",
+        "rotation follows the action vector",
+        "blur clears before the next dialogue line"
+      ]
+    },
+    "glow_dissolve_text": {
+      "label": "Chữ glow rồi tan thành hạt",
+      "triggers": [
+        "headline",
+        "text",
+        "glow",
+        "dissolve",
+        "quote"
+      ],
+      "passes": [
+        "random_scale_in",
+        "texture_weave",
+        "shine",
+        "deep_glow",
+        "bevel_alpha",
+        "turbulent_displace",
+        "tracking_keyframes",
+        "speckle_dissolve"
+      ],
+      "native_ae": [
+        "Animation Composer Ease Scale Randomly 2",
+        "S_TextureWeave",
+        "Trapcode Shine",
+        "Deep Glow 2",
+        "Bevel Alpha",
+        "Turbulent Displace",
+        "S_DissolveSpeckle"
+      ],
+      "open_source_equivalents": [
+        "Pillow glyph masks",
+        "OpenCV texture weave",
+        "numpy radial light",
+        "Pillow Gaussian glow",
+        "particle mask dissolve"
+      ],
+      "qc": [
+        "glow does not wash out the glyphs",
+        "tracking increases only at the exit",
+        "dissolve leaves no hard rectangle",
+        "accent color matches the scene grade"
+      ]
+    },
+    "comic_text_box": {
+      "label": "Comic text box có halftone",
+      "triggers": [
+        "comic",
+        "caption",
+        "dialogue",
+        "text"
+      ],
+      "passes": [
+        "black_outer_shape",
+        "white_inner_shape",
+        "turbulent_edge",
+        "hard_drop_shadow",
+        "halftone_track_matte",
+        "font_fit"
+      ],
+      "native_ae": [
+        "Shape Layers",
+        "Turbulent Displace",
+        "Drop Shadow",
+        "Track Matte"
+      ],
+      "open_source_equivalents": [
+        "Pillow rectangles",
+        "OpenCV displacement",
+        "SVG mask",
+        "halftone PNG generator"
+      ],
+      "qc": [
+        "box follows the speaker",
+        "halftone remains legible at phone size",
+        "border stays sharp",
+        "font has all Vietnamese glyphs when needed"
+      ]
+    },
+    "beat_outro_montage": {
+      "label": "Montage payoff 4 đến 6 giây",
+      "triggers": [
+        "outro",
+        "montage",
+        "music_marker",
+        "payoff",
+        "beat"
+      ],
+      "passes": [
+        "select_peak_frames",
+        "cut_on_onsets",
+        "micro_zoom",
+        "flash_or_light_leak",
+        "watermark",
+        "hard_end"
+      ],
+      "native_ae": [
+        "Beat markers",
+        "Adjustment Layer",
+        "Directional Blur",
+        "Light Leak",
+        "Text Layer"
+      ],
+      "open_source_equivalents": [
+        "librosa onset detection",
+        "ffmpeg select",
+        "OpenCV zoom",
+        "Pillow watermark"
+      ],
+      "qc": [
+        "cuts land on the kick or snare",
+        "each flash is shorter than one beat",
+        "watermark is consistent",
+        "final frame is clean"
+      ]
+    },
+    "action_sound_stack": {
+      "label": "Sound hành động có thoại và bass",
+      "triggers": [
+        "action",
+        "dialogue",
+        "impact",
+        "foley",
+        "bass",
+        "trailer"
+      ],
+      "passes": [
+        "source_dialogue",
+        "room_tone",
+        "machine_foley",
+        "impact_layer",
+        "sub_hit",
+        "music_minus_26db",
+        "ducking",
+        "loudness_qc"
+      ],
+      "native_ae": [
+        "Premiere or Audition mix",
+        "Audio Keyframes",
+        "Essential Sound"
+      ],
+      "open_source_equivalents": [
+        "FFmpeg atrim/amix",
+        "librosa onset markers",
+        "Cinema 500 local SFX",
+        "loudnorm",
+        "ElevenLabs SFX only when a local match is missing"
+      ],
+      "qc": [
+        "dialogue is clear before the drop",
+        "music remains around -26 dB",
+        "sub hits are limited below clipping",
+        "visible action has a matching foley or impact",
+        "true peak stays below -1.5 dBTP"
+      ]
+    },
+    "topaz_ae_roundtrip": {
+      "label": "AE render → Topaz → AE CC roundtrip",
+      "triggers": [
+        "low_quality_source",
+        "upscale",
+        "4k",
+        "quality"
+      ],
+      "passes": [
+        "hide_overlays",
+        "render_intermediate_h264",
+        "topaz_scene_profile",
+        "reimport",
+        "adjustment_layer_cc",
+        "sharpen",
+        "final_render"
+      ],
+      "native_ae": [
+        "Render Queue",
+        "Adjustment Layer",
+        "Lumetri Color",
+        "Curves",
+        "Sharpen"
+      ],
+      "open_source_equivalents": [
+        "FFmpeg bitrate control",
+        "SeedVR2 or Real-ESRGAN test profile",
+        "OpenColorIO",
+        "FFmpeg curves",
+        "OpenCV sharpen"
+      ],
+      "parameters": {
+        "intermediate_target_mbps": 40,
+        "intermediate_max_mbps": 50,
+        "topaz_models_observed": [
+          "Starlight",
+          "Proteus",
+          "Nyx"
+        ],
+        "topaz_controls": [
+          "Reduce Noise",
+          "Recover Detail",
+          "Sharpen",
+          "Add Grain"
+        ]
+      },
+      "qc": [
+        "compare skin texture before/after",
+        "no hallucinated facial detail",
+        "no temporal flicker",
+        "keep highlights below clip"
+      ]
+    },
+    "rotational_zoom_zyphx_longform": {
+      "label": "Rotational zoom theo tutorial dài",
+      "triggers": [
+        "zoom",
+        "rotation",
+        "subject_focus",
+        "transition"
+      ],
+      "passes": [
+        "center_on_subject",
+        "z_dist_1_to_0_6",
+        "rotate_0_to_18",
+        "jumpsflow_graph",
+        "wrap_reflect",
+        "exposure_shake"
+      ],
+      "native_ae": [
+        "S_BlurMoCurves",
+        "Jumpsflow v3",
+        "Exposure Shake 2"
+      ],
+      "open_source_equivalents": [
+        "OpenCV affine warp",
+        "cubic easing",
+        "I420 motion blur",
+        "exposure keyframes"
+      ],
+      "parameters": {
+        "z_dist_start": 1.0,
+        "z_dist_end": 0.6,
+        "rotate_start": 0,
+        "rotate_end": 18,
+        "wrap": "Reflect"
+      },
+      "qc": [
+        "face remains inside frame",
+        "blur clears before dialogue",
+        "no edge voids",
+        "reuse keyframes only after shot match"
+      ]
+    },
+    "muffle_music_beat": {
+      "label": "Muffle nhạc ở Main Beat và Outro",
+      "triggers": [
+        "dialogue",
+        "main_beat",
+        "outro",
+        "music_duck"
+      ],
+      "passes": [
+        "audio_marker",
+        "audio_levels_keyframes",
+        "bass_treble_keyframes",
+        "restore_after_phrase",
+        "loudness_qc"
+      ],
+      "native_ae": [
+        "Audio Levels",
+        "Bass & Treble",
+        "Convert Audio to Keyframes"
+      ],
+      "open_source_equivalents": [
+        "FFmpeg volume",
+        "FFmpeg equalizer",
+        "librosa beat markers",
+        "sox loudness"
+      ],
+      "parameters": {
+        "audio_levels_db": [
+          -10,
+          -12
+        ],
+        "treble_db": [
+          -82,
+          -100
+        ],
+        "bass": [
+          20,
+          7
+        ]
+      },
+      "qc": [
+        "voice stays intelligible",
+        "muffle follows phrase not arbitrary cut",
+        "music returns smoothly",
+        "true peak remains below delivery limit"
+      ]
+    },
+    "manual_beat_marker": {
+      "label": "Marker beat thủ công sau khi đọc Audio Amplitude",
+      "triggers": [
+        "beat",
+        "music_marker",
+        "cut_on_beat"
+      ],
+      "passes": [
+        "convert_audio_to_keyframes",
+        "inspect_spikes",
+        "manual_marker_review",
+        "cut_on_marker",
+        "qc"
+      ],
+      "native_ae": [
+        "Keyframe Assistant",
+        "Convert Audio to Keyframes",
+        "Graph Editor",
+        "Markers"
+      ],
+      "open_source_equivalents": [
+        "librosa onset_detect",
+        "numpy threshold review",
+        "EDL marker writer"
+      ],
+      "qc": [
+        "markers align with audible transients",
+        "remove false spikes",
+        "keep dialogue markers separate",
+        "review first 5 seconds manually"
+      ]
+    },
+    "popcorn_story_reframe": {
+      "label": "Popcorn Movie story-driven 9:16 reframe",
+      "triggers": [
+        "popcorn_movie",
+        "pov_header",
+        "story_highlight",
+        "marvel_compilation"
+      ],
+      "passes": [
+        "cold_open",
+        "pov_header",
+        "dialogue_setup",
+        "center_subject_reframe",
+        "dynamic_zoom",
+        "impact_cut",
+        "flash_bridge",
+        "beat_outro"
+      ],
+      "native_ae": [
+        "Tracker",
+        "Transform Scale",
+        "Directional Blur",
+        "Exposure",
+        "Text Layers"
+      ],
+      "open_source_equivalents": [
+        "MediaPipe or YOLO subject tracking",
+        "FFmpeg crop/scale",
+        "OpenCV affine pan",
+        "ASS captions",
+        "FFmpeg flash/blur"
+      ],
+      "parameters": {
+        "aspect": "9:16",
+        "zoom_range": [
+          1.05,
+          1.15
+        ],
+        "dialogue_shot_seconds": [
+          1.5,
+          3.0
+        ],
+        "action_shot_seconds": [
+          0.5,
+          1.0
+        ]
+      },
+      "qc": [
+        "subject stays clear after crop",
+        "header does not cover face",
+        "setup remains understandable",
+        "outro has a visible payoff"
+      ]
+    },
+    "open_4k_detail_pass": {
+      "label": "Open-source 4K detail pass",
+      "triggers": [
+        "open_4k",
+        "sharpen",
+        "upscale",
+        "metal_detail",
+        "hud"
+      ],
+      "passes": [
+        "scene_match",
+        "temporal_upscale",
+        "mild_unsharp",
+        "color_protect_skin",
+        "high_bitrate_export"
+      ],
+      "native_ae": [
+        "Detail-preserving Upscale",
+        "Unsharp Mask",
+        "Lumetri Color"
+      ],
+      "open_source_equivalents": [
+        "Real-ESRGAN-video",
+        "SeedVR2",
+        "FFmpeg scale lanczos",
+        "FFmpeg unsharp",
+        "OpenColorIO"
+      ],
+      "parameters": {
+        "scale": 2,
+        "unsharp_luma": 0.32,
+        "music_db": -26,
+        "target_loudness": -14
+      },
+      "qc": [
+        "no temporal flicker",
+        "skin remains natural",
+        "metal edges stay sharp",
+        "do not oversharpen motion blur"
+      ]
+    },
+    "popcorn_narrative_compilation": {
+      "label": "Popcorn Movie narrative compilation",
+      "triggers": [
+        "popcorn_movie",
+        "story_highlight",
+        "premise",
+        "reaction",
+        "outro"
+      ],
+      "passes": [
+        "pov_header",
+        "cold_open",
+        "dialogue_setup",
+        "reaction_hold",
+        "action_escalation",
+        "impact_cuts",
+        "beat_outro"
+      ],
+      "native_ae": [
+        "Text Layers",
+        "Tracker",
+        "Transform",
+        "Directional Blur",
+        "Exposure",
+        "Audio Keyframes"
+      ],
+      "open_source_equivalents": [
+        "open_popcorn_plugins.karaoke_ass",
+        "MediaPipe or YOLO tracking",
+        "FFmpeg trim/concat",
+        "FFmpeg eq flash",
+        "librosa onset markers"
+      ],
+      "parameters": {
+        "setup_shot_seconds": [
+          1.5,
+          3.0
+        ],
+        "action_shot_seconds": [
+          0.5,
+          1.0
+        ],
+        "header_position": "top",
+        "outro_seconds": [
+          4,
+          6
+        ]
+      },
+      "qc": [
+        "hook appears before 2 seconds",
+        "setup remains intelligible",
+        "action payoff is saved for final third",
+        "header never covers eyes"
+      ]
+    },
+    "hud_neon_tech": {
+      "label": "HUD/gadget neon subtitle style",
+      "triggers": [
+        "hud_tech",
+        "neon_subtitle",
+        "headline",
+        "dialogue",
+        "glow"
+      ],
+      "passes": [
+        "word_timestamps",
+        "neon_keyword_color",
+        "hud_bloom",
+        "micro_zoom",
+        "metal_detail",
+        "sfx_ui"
+      ],
+      "native_ae": [
+        "Text Layers",
+        "Glow",
+        "Tracker",
+        "Unsharp Mask",
+        "Audio Levels"
+      ],
+      "open_source_equivalents": [
+        "WhisperX word timestamps",
+        "ASS karaoke",
+        "OpenCV bloom",
+        "FFmpeg unsharp",
+        "local UI SFX"
+      ],
+      "parameters": {
+        "subtitle_colors": [
+          "white",
+          "yellow",
+          "cyan",
+          "magenta"
+        ],
+        "subtitle_position": "center-lower",
+        "music_db": -26
+      },
+      "qc": [
+        "subtitle remains readable on bright armor",
+        "glow does not erase glyphs",
+        "UI SFX stays below dialogue",
+        "avoid oversharpening skin"
+      ]
+    },
+    "match_cut_flash_bridge": {
+      "label": "Match cut + white flash bridge",
+      "triggers": [
+        "white_flash",
+        "transition",
+        "action",
+        "movement",
+        "match_cut"
+      ],
+      "passes": [
+        "motion_match",
+        "hard_cut",
+        "white_flash",
+        "directional_blur",
+        "impact_sfx",
+        "return_to_clean_frame"
+      ],
+      "native_ae": [
+        "Exposure",
+        "Directional Blur",
+        "Graph Editor",
+        "CC Force Motion Blur"
+      ],
+      "open_source_equivalents": [
+        "open_popcorn_plugins.white_flash",
+        "FFmpeg gblur",
+        "FFmpeg zoompan",
+        "OpenCV motion blur"
+      ],
+      "qc": [
+        "flash under one beat",
+        "cut shares movement direction",
+        "blur clears before dialogue",
+        "no edge voids"
+      ]
+    },
+    "open_4k_temporal_detail": {
+      "label": "Open-source 4K temporal detail",
+      "triggers": [
+        "open_4k",
+        "upscale",
+        "sharpen",
+        "cold_steel",
+        "reframe_9x16"
+      ],
+      "passes": [
+        "subject_reframe",
+        "temporal_upscale",
+        "mild_unsharp",
+        "skin_protect",
+        "metal_highlight",
+        "high_bitrate_export"
+      ],
+      "native_ae": [
+        "Detail-preserving Upscale",
+        "Unsharp Mask",
+        "Lumetri Color"
+      ],
+      "open_source_equivalents": [
+        "SeedVR2",
+        "Real-ESRGAN-video",
+        "FFmpeg lanczos",
+        "FFmpeg unsharp",
+        "OpenColorIO"
+      ],
+      "parameters": {
+        "scale": 2,
+        "unsharp_luma": 0.32,
+        "contrast": 1.05,
+        "saturation": 1.08
+      },
+      "qc": [
+        "no temporal flicker",
+        "no invented facial detail",
+        "motion blur stays natural",
+        "check at 100 percent before export"
+      ]
+    }
+  }
+}
